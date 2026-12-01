@@ -76,6 +76,10 @@
   .conn-status.reconnecting .conn-dot { background: var(--amber); box-shadow: 0 0 8px var(--amber); animation: pulse 1s ease-in-out infinite; }
   .conn-status.down .conn-dot { background: var(--red); box-shadow: 0 0 8px var(--red); }
 
+  /* Sample build: the LIVE indicator is replaced by a purple SAMPLE badge, a colour no real status uses. */
+  .conn-status.demo { background: #8E3FD6; color: #FFFFFF; padding: 0.35rem 1rem; border-radius: 0.4rem; font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 1.5rem; letter-spacing: 0.12em; text-transform: uppercase; }
+  .conn-status.demo .conn-dot { display: none; }
+  .conn-status.demo { box-shadow: 0 0 0 0.18rem rgba(255,255,255,0.9); }
   @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
   /* Shown whenever the display can't vouch for what it's showing. */
@@ -119,120 +123,94 @@
     border-bottom: 3px solid var(--card-border);
     font-family: 'Oswald', sans-serif;
     font-weight: 600;
-    font-size: 1.6rem;
+    font-size: 2.2rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: #C3CCD6;
   }
 
+  /* ---- Tiles: crossing name across the top, lamps + status underneath, details under that ----
+       dark green + steady green border    clear
+       black + flashing amber border       train expected
+       black + flashing red border         blocked, train moving, under 5 minutes
+       dark red + flashing red border      train stopped, or blocked 5 minutes or more
+       dark + grey dashed border           status unverified
+     The twin lamps flash or glow as before. */
   .card {
-    background: var(--card-bg);
-    border: 2px solid var(--card-border);
-    border-radius: 8px;
-    padding: 0.7rem 1.25rem 0.55rem;   /* clears the thick flashing border (0.55rem) with room to spare */
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
+    --fg: var(--text-primary);
+    --accent: var(--text-primary);
     position: relative;
     overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: 1rem;
+    row-gap: 0.2rem;
+    padding: 1.05rem 1.25rem 1rem 1.4rem;
+    border-radius: 8px;
+    background: #050709;
+    color: var(--fg);
   }
-  /* Green and grey tiles get a calm, thin border so the thick flashing red and amber ones stand out:
-     green 0.2rem solid, grey 0.275rem dashed. Drawn on an overlay too, so every tile has identical inner spacing. */
-  .card.clear::after, .card.gray::after {
-    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    border: 0.2rem solid var(--green);
-  }
-  .card.gray::after { border-width: 0.275rem; border-style: dashed; border-color: #5B6675; }
+  .card.clear     { background: #07160E; --accent: var(--green); }
+  .card.predicted { background: #050709; --accent: var(--amber); }
+  .card.sev-b0    { background: #050709; --accent: var(--red); }
+  /* Stronger wash for long/stopped blocks. Status text and arrow go a shade lighter so they keep their contrast on it. */
+  .card.sev-b5    { background: #55101A; --accent: #FF6A6E; }
+  .card.sev-b5 .dtc .dt:nth-child(2) { color: #D3D9E0; }
+  .card.gray      { background: var(--card-bg); --accent: var(--gray); }
 
-  /* Red and amber tiles get a thick border that flashes. The border is drawn on an overlay so
-     the tile never changes size when its state changes. Red flashes faster than amber.
-     Both stay under 3 flashes a second. */
-  .card.blocked::after, .card.predicted::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    border: 0.55rem solid var(--red);
-    pointer-events: none;
-  }
-  .card.blocked::after   { border-color: var(--red);   box-shadow: inset 0 0 1.5rem var(--red-glow);   animation: border-flash-red 0.9s ease-in-out infinite; }
-  .card.predicted::after { border-color: var(--amber); box-shadow: inset 0 0 1.5rem var(--amber-glow); animation: border-flash-amber 1.4s ease-in-out infinite; }
-  @keyframes border-flash-red   { 0%, 100% { opacity: 1; } 50% { opacity: 0.12; } }
-  @keyframes border-flash-amber { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
+  /* Outlines are drawn on an overlay so a tile never changes size when its state changes. */
+  .card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+  .card.clear::after     { border: 0.42rem solid var(--green); }   /* steady, so the flashing tiles stand out */
+  .card.predicted::after { border: 0.6rem solid var(--amber); animation: border-flash-solid 1.4s ease-in-out infinite; }
+  .card.sev-b0::after    { border: 0.6rem solid var(--red); animation: border-flash-solid 0.9s ease-in-out infinite; }
+  .card.sev-b5::after    { border: 0.6rem solid var(--red); animation: border-flash-solid 0.9s ease-in-out infinite; }
+  .card.gray::after      { border: 0.42rem dashed #7A8696; }
+  @keyframes border-flash-solid { 0%, 100% { opacity: 1; } 50% { opacity: 0.12; } }
   /* A tile the screen can't vouch for does not flash. */
   .board.unverified .card::after { animation: none; opacity: 0.6; }
 
-  .card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; }   /* the name stays at the top of every tile; .card-foot's auto margin pins the footer to the bottom */
-  .street { font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 2.5rem; line-height: 1; letter-spacing: 0.01em; margin: 0; }
-  .demo-badge {
-    display: inline-block; margin-left: 0.7rem; padding: 0.1rem 0.5rem;
-    font-family: 'JetBrains Mono', monospace; font-weight: 500; font-size: 1rem; line-height: 1.2; letter-spacing: 0.08em;
-    color: #0B0F14; background: var(--amber); border-radius: 4px;
-    vertical-align: middle; position: relative; top: -0.2rem;
-  }
+  .nmc { grid-column: 1 / -1; grid-row: 1; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; min-width: 0; }
+  .nm { font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 3.7rem; line-height: 1; letter-spacing: 0.01em; white-space: nowrap; color: #FFFFFF; min-width: 0; }
+  .stamp { flex-shrink: 0; margin-top: -0.15rem; font-family: 'JetBrains Mono', monospace; font-size: 1rem; line-height: 1; color: #FFFFFF; opacity: 0.85; white-space: nowrap; }
 
-  .status-row { display: flex; align-items: center; gap: 0.7rem; margin-top: 0.1rem; }
-
-  /* Green and grey tiles have no direction arrow, so their status row is shorter and sits tight under the
-     name. Add the gap the arrow gives red and amber tiles. */
-  .card.clear .status-row, .card.gray .status-row { margin-top: 0.6rem; }
-  /* Clear tiles have room to spare: centre the dots and status halfway between the name and the bottom line. */
-  .card.clear .card-top { padding-bottom: 0.3rem; }
-  .card.clear .status-row { margin-top: auto; margin-bottom: auto; }
-  .card.clear .card-foot { margin-top: 0; }
+  .stc { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 0.9rem; min-width: 0; }
+  .stt { font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 3.8rem; line-height: 1.05; letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; color: var(--accent); flex: none; }
+  .card.gray .stt { font-size: 3.6rem; }
 
   /* Twin-lamp crossing signal (stacked, so it takes little width) */
   .lamps { display: flex; flex-direction: column; gap: 0.3rem; flex-shrink: 0; }
   .lamp { width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--grey-lamp); }
-
   .card.clear .lamp { background: var(--green); }
   .card.predicted .lamp { background: var(--amber); animation: pulse-slow 2s ease-in-out infinite; }
   .card.gray .lamp { background: var(--grey-lamp); }
-
   /* Train moving through = alternating flash. Stopped / other blocked = solid red. */
   .card.blocked.flashing .lamp-a { background: var(--red); animation: flash-a 1s steps(1) infinite; }
   .card.blocked.flashing .lamp-b { background: var(--grey-lamp); animation: flash-b 1s steps(1) infinite; }
   .card.blocked:not(.flashing) .lamp { background: var(--red); box-shadow: 0 0 8px var(--red); }
-
   @keyframes pulse-slow { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
   @keyframes flash-a { 0%, 49% { background: var(--red); box-shadow: 0 0 8px var(--red); } 50%, 100% { background: var(--grey-lamp); box-shadow: none; } }
   @keyframes flash-b { 0%, 49% { background: var(--grey-lamp); box-shadow: none; } 50%, 100% { background: var(--red); box-shadow: 0 0 8px var(--red); } }
-
   @media (prefers-reduced-motion: reduce) {
-    .card.blocked::after, .card.predicted::after { animation: none; opacity: 1; }
+    .card.predicted::after, .card.sev-b0::after, .card.sev-b5::after { animation: none; opacity: 1; }
     .card.blocked.flashing .lamp-a, .card.blocked.flashing .lamp-b { animation: none; background: var(--red); box-shadow: 0 0 8px var(--red); }
     .card.predicted .lamp { animation: none; opacity: 1; }
     .conn-status.reconnecting .conn-dot { animation: none; }
   }
 
-  .status-text {
-    font-family: 'Oswald', sans-serif;
-    font-weight: 700;
-    font-size: 2.1rem;
-    line-height: 1.05;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    flex: 1;
-    min-width: 0;
-  }
-  .card.clear .status-text { color: var(--green); }
-  .card.blocked .status-text { color: var(--red); }
-  .card.predicted .status-text { color: var(--amber); }
-  .card.gray .status-text { color: var(--gray); }
+  /* Details under the status, in white: how long blocked, estimated clear, or minutes until the train arrives. */
+  /* Sits right after the status word, vertically centred with it, and uses whatever room is left before the arrow. */
+  .dtc { flex: 1 1 0; display: flex; flex-direction: column; justify-content: center; gap: 0.1rem; min-width: 0; padding-left: 2rem; }
+  .dt { font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 2.2rem; line-height: 1.1; letter-spacing: 0.03em; text-transform: uppercase; color: #FFFFFF; white-space: nowrap; width: max-content; transform-origin: left center; }
+  .dt b { font-weight: 700; }
+  .wn { grid-column: 1 / -1; grid-row: 3; font-size: 1.05rem; line-height: 1.25; color: #D6DCE3; }
 
-  /* Direction arrow (rotation comes from the Function) / nondirectional ring */
-  .dir-wrap { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; flex-shrink: 0; width: 4rem; text-align: center; }
-  .dir { width: 3.8rem; height: 3.8rem; margin: -0.3rem 0; overflow: visible; }   /* the drawing has blank margin; trim it so the arrow can stay big */
-  .dir-text { font-family: 'JetBrains Mono', monospace; font-weight: 500; font-size: 0.85rem; line-height: 1; letter-spacing: 0.02em; color: var(--text-muted); }
-  .card.blocked .dir { color: var(--red); }
-  .card.predicted .dir { color: var(--amber); }
-
-  .detail { margin-top: 0.1rem; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 1.5rem; line-height: 1.1; letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-primary); }
-  .arrival { margin-top: 0.2rem; font-size: 1.4rem; font-weight: 600; line-height: 1.1; color: var(--text-primary); }
-  .arrival .label, .detail .label { font-size: 0.9rem; font-weight: 500; letter-spacing: 0.08em; color: var(--text-muted); margin-right: 0.4rem; }
-  .warning { margin-top: 0.25rem; font-size: 1.05rem; line-height: 1.25; color: #D6DCE3; }
-
-  .card-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; margin-top: auto; padding-top: 0.2rem; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; line-height: 1.2; color: var(--text-muted); }
+  /* Direction arrow (rotation comes from the Function) / nondirectional ring, in the colour of the tile's border */
+  .arr { grid-column: 2; grid-row: 1 / 3; display: flex; flex-direction: column; align-items: center; gap: 0.1rem; text-align: center; padding-top: 1.5rem; min-height: 0; }
+  .dir { width: 8.5rem; height: 8.5rem; margin: auto 0; flex: none; overflow: visible; color: var(--accent); }
+  /* Estimate line in light gray: blocked time (white) is the confirmed fact, the estimate is advisory. */
+  .dtc .dt:nth-child(2), .dtc .dt.est { color: #B8C0CA; }
+  .dir-text { font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 1.5rem; line-height: 1; letter-spacing: 0.05em; text-transform: uppercase; color: #FFFFFF; }
 
   /* Narrow screens (phones, small windows): stack the two railroads in one column and let
      the page scroll normally. Text is scaled to the phone's width. */
@@ -243,15 +221,25 @@
     .board { display: flex; flex-direction: column; gap: 1rem; padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
     .lane h2 { top: var(--topbar-h, 0px); padding-top: 0.5rem; }
     .lane-cards { display: flex; flex-direction: column; gap: 0.6rem; }
-    .card { min-height: 6.5rem; }
+    .card { min-height: 8rem; }
+    .card { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto; }
+    .nmc { flex-direction: column; gap: 0.35rem; align-items: flex-start; }
+    .stc { flex-wrap: wrap; }
+    .dtc { flex: 1 1 100%; padding-left: 0; }
+    .arr { grid-column: 2; grid-row: 2; padding-top: 0; }
+    .dir { margin: -1.5rem 0 -0.9rem; width: 7rem; height: 7rem; }
+    .wn { grid-row: 3; }
+    .dir-text { font-size: 1.1rem; }
+    .nm { font-size: 2.7rem; }
+    .stt { font-size: 2.5rem; }
+    .dt { font-size: 1.5rem; }
+    .dir { width: 4.6rem; height: 4.6rem; margin: -0.5rem 0; }
+    .stamp { font-size: 0.9rem; order: 2; }
     header { padding: 8px 12px; }
     h1 { font-size: 1.5rem; }
     .unverified-banner { padding: 8px 12px; font-size: 1.3rem; }
   }
 
-  /* Demo mode (?demo=1): impossible to mistake for the real display. */
-  .demo-strip { display: none; padding: 0.3rem 1.25rem; background: var(--amber); color: #0B0F14; font-family: 'JetBrains Mono', monospace; font-weight: 500; font-size: 1.05rem; letter-spacing: 0.06em; text-align: center; }
-  body.demo .demo-strip { display: block; }
 
   .empty-state { color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-size: 1.2rem; padding: 2.5rem 0; }
 </style>
@@ -266,8 +254,6 @@
     <span id="conn-label">CONNECTING</span>
   </div>
 </header>
-
-<div class="demo-strip" id="demo-strip"></div>
 
 <div class="unverified-banner" id="banner" role="alert">
   FEED INTERRUPTED — CROSSING STATUS UNVERIFIED
@@ -286,13 +272,6 @@
   // This is a self-contained sample: it makes no network calls and shows simulated data only.
   const HEARTBEAT_TIMEOUT_MS = 20000;
 
-  // Sample mode: the page cycles through two simulated crossing scenes on a timer.
-  //   ?seconds=20   seconds per scene (default 15)
-  //   ?scene=2      hold one scene (1-based)
-  //   keys: Right/Left = next/previous scene, Space = pause/resume
-  const DEMO_PARAMS = new URLSearchParams(location.search);
-  const DEMO = true;
-
   const crossings = new Map(); // code -> display object computed by the Function
   let connState = 'reconnecting';
   let lastHeartbeatAt = 0;
@@ -310,8 +289,9 @@
     ));
   }
 
-  // Timestamps are shown in Pacific time (daylight saving handled automatically), whatever the
-  // visitor's own time zone is. The zone name (PST/PDT) is shown so it is never ambiguous.
+  // All timestamps arrive as UTC ISO strings. They are always shown in Colorado time
+  // (Mountain, with daylight saving handled automatically), no matter what the PC's own
+  // time zone is set to. The zone name (MST/MDT) is shown so it is never ambiguous.
   const DISPLAY_TIME_ZONE = 'America/Los_Angeles';
   function localTime(iso, withSeconds) {
     if (!iso) return '';
@@ -345,12 +325,12 @@
     grid.classList.toggle('unverified', !verified);
     scheduleFit();   // the banner takes room, so re-check that every tile still fits
 
-    connStatusEl.className = 'conn-status ' + (verified ? 'live' : connState === 'reconnecting' ? 'reconnecting' : 'down');
-    connLabelEl.textContent = verified ? 'LIVE'
-      : connState === 'reconnecting' ? 'RECONNECTING'
-      : connState === 'live' ? 'NO DATA FEED'
-      : 'DISCONNECTED';
-    if (DEMO) connLabelEl.textContent = 'DEMO';
+    // Sample build: always show a SAMPLE badge. When a scene acts out a feed problem, say which one after it.
+    connStatusEl.className = 'conn-status demo' + (verified ? ' verified' : '');
+    connLabelEl.textContent = verified ? 'SAMPLE'
+      : connState === 'reconnecting' ? 'SAMPLE · RECONNECTING'
+      : connState === 'live' ? 'SAMPLE · NO DATA FEED'
+      : 'SAMPLE · DISCONNECTED';
   }
 
   // ---- Rendering: this page only draws what the Function already decided ----
@@ -367,19 +347,22 @@
   }
 
   // ---- Layout: where each crossing appears and what it is called on screen ----
-  // All railways, streets and crossing codes in this sample are fictional.
+  // 'name' replaces the name the data provider sends. 'lane' is the column. List order is display order.
+  // A crossing that is NOT listed here still appears (under its the data provider name, at the bottom of
+  // the shorter column), and a listed crossing with no data shows as STATUS UNKNOWN, so
+  // nothing silently disappears from the board.
   const LANES = [
     { key: 'CR', label: 'Cascade Rail' },
     { key: 'RL', label: 'Redwood Line' }
   ];
   const LAYOUT = [
-    { code: 'X00101A', lane: 'CR', name: 'Harbor Blvd / Hwy 9' },
+    { code: 'X00101A', lane: 'CR', name: 'Harbor Blvd/Hwy 9' },
     { code: 'X00102B', lane: 'CR', name: 'Cedar Ave' },
     { code: 'X00103C', lane: 'CR', name: 'Alder Ave' },
     { code: 'X00104D', lane: 'CR', name: 'Birch Ave' },
     { code: 'X00105E', lane: 'CR', name: 'Willow Ave' },
     { code: 'X00201F', lane: 'RL', name: 'Mill St' },
-    { code: 'X00202G', lane: 'RL', name: 'Orchard Ave / Hwy 12' }
+    { code: 'X00202G', lane: 'RL', name: 'Orchard Ave/Hwy 12' }
   ];
   const UNVERIFIED_WARNING = 'Crossing status unverified. Do not rely on this information for emergency routing.';
 
@@ -399,56 +382,109 @@
     const h = Math.floor(mins / 60), m = mins % 60;
     return h > 0 ? `${h} HR${m ? ` ${m} MIN` : ''}` : `${m} MIN`;
   }
-  function refreshEtas() {
-    document.querySelectorAll('.eta').forEach(el => { el.textContent = etaText(el.dataset.t); });
+
+  // ---- Blocked time ----
+  // The count starts when the train blocked the crossing, as the data provider reports it (trainStart). If the data provider
+  // does not send one, it starts when this screen first saw the crossing blocked.
+  const firstSeenBlocked = new Map();   // code -> ms
+  function noteBlocked(src) {
+    for (const [code, c] of src) {
+      if (c.displayStatus === 'BLOCKED') { if (!firstSeenBlocked.has(code)) firstSeenBlocked.set(code, Date.now()); }
+      else firstSeenBlocked.delete(code);
+    }
   }
+  function blockedSince(c) {
+    const t = Date.parse(c.trainStartUtc);
+    if (!Number.isNaN(t) && t <= Date.now() + 60000) return t;
+    return firstSeenBlocked.get(c.code) ?? Date.now();
+  }
+  function durText(mins) {
+    if (mins < 1) return '<1 MIN';
+    const h = Math.floor(mins / 60), m = mins % 60;
+    return h > 0 ? `${h} HR${m ? ` ${m} MIN` : ''}` : `${m} MIN`;
+  }
+  const elapsedMins = since => Math.max(0, Math.floor((Date.now() - since) / 60000));
+  // A stopped train, or any block of 5 minutes or more, gets the dark red wash; a moving train under 5 minutes stays black.
+  const sevClass = (mins, stopped) => (stopped || mins >= 5) ? 'sev-b5' : 'sev-b0';
 
   function cardFor(c, name) {
     const state = { RED: 'blocked', AMBER: 'predicted', GREEN: 'clear', GRAY: 'gray' }[c.displayColor] || 'gray';
-    const flashing = c.displayStatus === 'BLOCKED' && /MOVING/.test(c.displayLabel || '');
-
-    const showArrow = c.displayStatus === 'BLOCKED' || c.displayStatus === 'TRAIN_EXPECTED';
-    // Short caption under the arrow (NORTHBOUND -> NORTH). With no known direction, the ring is captioned UNKNOWN.
-    const known = c.displayRotation !== null && c.displayRotation !== undefined;
-    const dirCaption = known ? String(c.displayDirection || '').replace(/BOUND$/i, '') : 'UNKNOWN';
-    const arrowHtml = showArrow
-      ? `<div class="dir-wrap">${arrowSvg(c.displayRotation)}<div class="dir-text">${esc(dirCaption)}</div></div>`
-      : '';
-
-    const detailHtml = c.displayDetail ? `<div class="detail">${esc(c.displayDetail)}</div>` : '';
-
-    // Same look as "EST. CLEAR: 8 MIN": minutes until the predicted arrival. The number is kept
-    // current by refreshEtas() without redrawing the tile.
-    const arrivalHtml = (c.displayStatus === 'TRAIN_EXPECTED' && c.predictedStartUtc)
-      ? `<div class="detail">EST. ARRIVAL: <span class="eta" data-t="${esc(c.predictedStartUtc)}">${esc(etaText(c.predictedStartUtc))}</span></div>`
-      : '';
-
-    const warningHtml = c.displayWarning ? `<div class="warning">${esc(c.displayWarning)}</div>` : '';
-    const updated = localTime(c.timeUpdatedUtc, true);
-
+    const updated = localTime(c.timeUpdatedUtc, false);
+    const codeTxt = c.code ? esc(c.code) : '';
+    const stampTxt = [codeTxt, updated ? `UPDATED ${esc(updated)}` : ''].filter(Boolean).join(' | ');
+    const stamp = stampTxt ? `<div class="stamp">${stampTxt}</div>` : '';
+    const top = `<div class="nmc"><div class="nm chk">${esc(name || c.street || 'Unknown location')}</div>${stamp}</div>`;
+    const lamps = '<div class="lamps"><div class="lamp lamp-a"></div><div class="lamp lamp-b"></div></div>';
     const card = document.createElement('div');
-    card.className = `card ${state}${flashing ? ' flashing' : ''}`;
-    card.innerHTML = `
-      <div class="card-top">
-        <div class="street">${esc(name || c.street || 'Unknown location')}${c.isDemo ? '<span class="demo-badge">DEMO</span>' : ''}</div>
-      </div>
-      <div class="status-row">
-        <div class="lamps"><div class="lamp lamp-a"></div><div class="lamp lamp-b"></div></div>
-        <div class="status-text">${esc(c.displayLabel)}</div>
-        ${arrowHtml}
-      </div>
-      ${detailHtml}
-      ${arrivalHtml}
-      ${warningHtml}
-      <div class="card-foot">
-        <span>${esc(c.code)}</span>
-        ${updated ? `<span>Last updated: ${esc(updated)}</span>` : ''}
-      </div>
-    `;
+
+    if (state === 'clear') {
+      card.className = 'card clear';
+      card.innerHTML = `${top}<div class="stc">${lamps}<div class="stt chk">CLEAR</div></div>`;
+      return card;
+    }
+    if (state === 'gray') {
+      card.className = 'card gray';
+      card.innerHTML = `${top}<div class="stc">${lamps}<div class="stt chk">${esc(c.displayLabel || 'STATUS UNKNOWN')}</div></div>` +
+        (c.displayWarning ? `<div class="wn">${esc(c.displayWarning)}</div>` : '');
+      return card;
+    }
+
+    // Blocked or train expected: arrow with its full direction word (NORTHBOUND / SOUTHBOUND).
+    const known = c.displayRotation !== null && c.displayRotation !== undefined;
+    const dirCaption = known ? String(c.displayDirection || '').toUpperCase() : 'UNKNOWN';
+    const arrowHtml = `<div class="arr">${arrowSvg(c.displayRotation)}<div class="dir-text">${esc(dirCaption)}</div></div>`;
+
+    let word, details, cls, extra = '';
+    if (state === 'predicted') {
+      cls = 'predicted';
+      word = 'TRAIN EXPECTED';
+      details = `<div class="dt est chk">EST. ARRIVAL <b class="eta" data-t="${esc(c.predictedStartUtc || '')}">${esc(etaText(c.predictedStartUtc))}</b></div>`;
+    } else {
+      const label = c.displayLabel || '';
+      const stopped = /STOPPED/.test(label);
+      word = /MOVING/.test(label) ? 'TRAIN MOVING' : stopped ? 'TRAIN STOPPED' : 'CROSSING BLOCKED';
+      if (/MOVING/.test(label)) extra = ' flashing';
+      const since = blockedSince(c);
+      const mins = elapsedMins(since);
+      cls = 'blocked ' + sevClass(mins, stopped);
+      const est = c.displayDetail ? String(c.displayDetail).replace(/^EST\. CLEAR:\s*/i, 'EST. CLEAR ') : '';
+      details = `<div class="dt chk">BLOCKED FOR <b class="elapsed" data-since="${since}" data-stopped="${stopped ? 1 : 0}">${esc(durText(mins))}</b></div>` +
+        (est ? `<div class="dt chk">${esc(est)}</div>` : '');
+    }
+    card.className = `card ${cls}${extra}`;
+    card.innerHTML = `${top}<div class="stc">${lamps}<div class="stt chk">${word}</div><div class="dtc">${details}</div></div>${arrowHtml}`;
     return card;
   }
 
+  // The blocked / estimate lines use the full width of their column when they are short, and are
+  // squeezed (never below 70% of normal width) when they are long.
+  const MIN_CONDENSE = 0.7;
+  function condense() {
+    for (const box of grid.querySelectorAll('.dtc')) {
+      const cs = getComputedStyle(box);
+      const avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4;
+      const lines = [...box.querySelectorAll('.dt')];
+      const natural = Math.max(0, ...lines.map(el => el.offsetWidth));
+      const k = natural > 0 ? Math.max(MIN_CONDENSE, Math.min(1, avail / natural)) : 1;
+      for (const el of lines) el.style.transform = k < 0.999 ? `scaleX(${k.toFixed(3)})` : '';
+    }
+  }
+
+  // Keeps the clock-driven parts current between updates: minutes until a train arrives, minutes
+  // blocked, and the tile colour as a block passes 5 minutes.
+  function refreshLive() {
+    document.querySelectorAll('.eta').forEach(el => { el.textContent = etaText(el.dataset.t); });
+    document.querySelectorAll('.elapsed').forEach(el => {
+      const mins = elapsedMins(Number(el.dataset.since));
+      el.textContent = durText(mins);
+      const card = el.closest('.card');
+      if (card) { card.classList.remove('sev-b0', 'sev-b5'); card.classList.add(sevClass(mins, el.dataset.stopped === '1')); }
+    });
+    condense();
+  }
+
   function render() {
+    noteBlocked(crossings);
     buildBoard(crossings);
     scheduleFit();
   }
@@ -494,6 +530,7 @@
       col.appendChild(cards);
       grid.appendChild(col);
     }
+    condense();
   }
 
   // ---- Auto-size: make the text as large as the screen allows ----
@@ -510,19 +547,38 @@
   function worstCaseMaps() {
     const nowIso = new Date().toISOString();
     const codes = new Set([...LAYOUT.map(e => e.code), ...crossings.keys()]);
-    const blocked = new Map(), gray = new Map();
+    const blocked = new Map(), expected = new Map(), gray = new Map();
     for (const code of codes) {
       const street = (crossings.get(code) || {}).street || code;
       blocked.set(code, {
         code, street, displayStatus: 'BLOCKED', displayLabel: 'BLOCKED - STOPPED / SWITCHING', displayColor: 'RED',
-        displayRotation: 40, displayDirection: 'NORTHBOUND', displayDetail: 'EST. CLEAR: 1 HR 44 MIN', timeUpdatedUtc: nowIso, isDemo: DEMO
+        displayRotation: 40, displayDirection: 'NORTHBOUND', displayDetail: 'EST. CLEAR: 1 HR 44 MIN',
+        trainStartUtc: new Date(Date.now() - 104 * 60000).toISOString(), timeUpdatedUtc: nowIso
+      });
+      expected.set(code, {
+        code, street, displayStatus: 'TRAIN_EXPECTED', displayLabel: 'TRAIN EXPECTED', displayColor: 'AMBER',
+        displayRotation: 220, displayDirection: 'SOUTHBOUND', predictedStartUtc: new Date(Date.now() + 104 * 60000).toISOString(), timeUpdatedUtc: nowIso
       });
       gray.set(code, {
         code, street, displayStatus: 'SENSOR_STATUS_UNKNOWN', displayLabel: 'SENSOR STATUS UNKNOWN', displayColor: 'GRAY',
-        displayRotation: null, displayWarning: UNVERIFIED_WARNING, timeUpdatedUtc: nowIso, isDemo: DEMO
+        displayRotation: null, displayWarning: UNVERIFIED_WARNING, timeUpdatedUtc: nowIso
       });
     }
-    return [blocked, gray];
+    return [blocked, expected, gray];
+  }
+
+  // True if any text spills out of its column, or any tile's contents are taller than the tile.
+  function tilesOverflow() {
+    for (const card of grid.querySelectorAll('.card')) {
+      if (card.scrollHeight > card.clientHeight + 1) return true;
+    }
+    for (const el of grid.querySelectorAll('.chk')) {
+      if (el.classList.contains('dt')) {
+        const box = el.closest('.dtc');
+        if (el.getBoundingClientRect().right > box.getBoundingClientRect().right + 0.5) return true;   // a line wider than its column
+      } else if (el.scrollWidth > el.clientWidth + 1) return true;   // a name or status word wider than its space
+    }
+    return false;
   }
 
   function fitText() {
@@ -536,7 +592,7 @@
       rootEl.style.fontSize = px + 'px';
       return samples.every(s => {
         buildBoard(s);
-        return mainEl.scrollHeight <= mainEl.clientHeight && mainEl.scrollWidth <= mainEl.clientWidth;
+        return mainEl.scrollHeight <= mainEl.clientHeight && mainEl.scrollWidth <= mainEl.clientWidth && !tilesOverflow();
       });
     };
 
@@ -572,75 +628,94 @@
     render();
   }
 
+  // ================= DEMO MODE =================
+  // No data feed. This page plays made-up scenes so the colours, flashing and counters can be
+  // reviewed. Keys 1-9 pick a scene, space pauses or resumes the automatic cycle.
+  const SCENE_SECONDS = 20;
+  const ms = m => m * 60000;
+  const iso = offsetMs => new Date(Date.now() + offsetMs).toISOString();
+  const T = (code, o) => Object.assign({ code, street: code, timeUpdatedUtc: iso(0) }, o);
+  const CLR = code => T(code, { displayStatus: 'CLEAR', displayLabel: 'CLEAR', displayColor: 'GREEN' });
+  const BLK = (code, moving, dirName, rot, since, est) => T(code, {
+    displayStatus: 'BLOCKED', displayLabel: moving ? 'BLOCKED - TRAIN MOVING' : 'BLOCKED - STOPPED / SWITCHING', displayColor: 'RED',
+    displayRotation: rot, displayDirection: dirName, displayDetail: est, trainStartUtc: iso(-since)
+  });
+  const EXP = (code, dirName, rot, inMs) => T(code, {
+    displayStatus: 'TRAIN_EXPECTED', displayLabel: 'TRAIN EXPECTED', displayColor: 'AMBER',
+    displayRotation: rot, displayDirection: dirName, predictedStartUtc: iso(inMs)
+  });
+  const GRY = (code, status, label) => T(code, {
+    displayStatus: status, displayLabel: label, displayColor: 'GRAY', displayRotation: null, displayWarning: UNVERIFIED_WARNING
+  });
+  const N = 'NORTHBOUND', S = 'SOUTHBOUND';
+  const C = { a: 'X00101A', b: 'X00102B', c: 'X00103C', d: 'X00104D', e: 'X00105E', f: 'X00201F', g: 'X00202G' };
 
-  // ---- Sample scenes ----
-  const DEMO_SCENES = (() => {
-    const T = UNVERIFIED_WARNING;
-    // [code, label, color, status, extras]
-    const R = (code, label, extra) => [code, label, 'RED', 'BLOCKED', extra];
-    const G = code => [code, 'CLEAR', 'GREEN', 'CLEAR', {}];
-    const GRAY = (code, label, status) => [code, label, 'GRAY', status, { displayWarning: T }];
-    const N = { displayRotation: 40, displayDirection: 'NORTHBOUND' };
-    const S = { displayRotation: 220, displayDirection: 'SOUTHBOUND' };
-    return [
-      { name: 'Everyday states: moving, stopped, no direction, train expected, sensor offline, data stale', rows: [
-        R('X00101A', 'BLOCKED - TRAIN MOVING', { ...N, displayDetail: 'EST. CLEAR: 8 MIN' }),
-        R('X00102B', 'BLOCKED - STOPPED / SWITCHING', { ...S, displayDetail: 'CLEAR TIME UPDATING' }),
-        R('X00103C', 'BLOCKED - TRAIN MOVING', { displayDetail: 'CLEAR TIME UPDATING' }),
-        ['X00104D', 'TRAIN EXPECTED', 'AMBER', 'TRAIN_EXPECTED', { ...N, predictedInMinutes: 10 }],
-        GRAY('X00105E', 'SENSOR OFFLINE', 'SENSOR_OFFLINE'),
-        GRAY('X00201F', 'DATA STALE', 'DATA_STALE'),
-        G('X00202G') ] },
-      { name: 'Plain blocked, sensor status unknown, status unknown', rows: [
-        R('X00101A', 'CROSSING BLOCKED', { displayDetail: 'CLEAR TIME UPDATING' }),
-        GRAY('X00102B', 'SENSOR STATUS UNKNOWN', 'SENSOR_STATUS_UNKNOWN'),
-        GRAY('X00103C', 'STATUS UNKNOWN', 'STATUS_UNKNOWN'),
-        G('X00104D'), G('X00105E'), G('X00201F'), G('X00202G') ] }
-    ];
-  })();
+  const BLKU = (code, dirName, rot, since, est) => T(code, {
+    displayStatus: 'BLOCKED', displayLabel: 'CROSSING BLOCKED', displayColor: 'RED',
+    displayRotation: rot, displayDirection: dirName, displayDetail: est, trainStartUtc: iso(-since)
+  });
+  const SCENES = [
+    { name: '1  Mixed board. The Birch Ave tile turns dark red at 5 minutes.', feed: 'live', build: () => [
+        CLR(C.a), BLK(C.b, false, S, 220, ms(12), 'EST. CLEAR: 3 MIN'), EXP(C.c, N, 40, ms(3.5)),
+        BLK(C.d, true, N, 40, ms(4) + 50000, 'EST. CLEAR: 2 MIN'), BLK(C.e, false, N, 40, ms(21), 'CLEAR TIME UPDATING'),
+        BLK(C.f, false, null, null, ms(72), 'EST. CLEAR: 2 MIN'), CLR(C.g)] },
+    { name: '2  Everything clear', feed: 'live', build: () => Object.values(C).map(CLR) },
+    { name: '3  Train expected: 1 min, 4 min, 12 min, 59 min, 1 hr, 1 hr 35 min, unknown direction', feed: 'live', build: () => [
+        EXP(C.a, N, 40, ms(0.4)), EXP(C.b, S, 220, ms(4)), EXP(C.c, N, 40, ms(12)), EXP(C.d, S, 220, ms(59)),
+        EXP(C.e, N, 40, ms(60) - 5000), EXP(C.f, null, null, ms(95)), CLR(C.g)] },
+    { name: '4  Train moving: blocked <1, 1, 2, 4:50 (turns dark red), 7, 25 min, 1 hr 5 min', feed: 'live', build: () => [
+        BLK(C.a, true, N, 40, 20000, 'EST. CLEAR: 2 MIN'), BLK(C.b, true, S, 220, ms(1) + 5000, 'EST. CLEAR: 1 MIN'),
+        BLK(C.c, true, N, 40, ms(2) + 5000, 'EST. CLEAR: 8 MIN'), BLK(C.d, true, S, 220, ms(4) + 50000, 'EST. CLEAR: 1 MIN'),
+        BLK(C.e, true, N, 40, ms(7), 'EST. CLEAR: 1 HR 5 MIN'), BLK(C.f, true, null, null, ms(25), 'CLEAR TIME UPDATING'),
+        BLK(C.g, true, S, 220, ms(65), undefined)] },
+    { name: '5  Train stopped: blocked <1, 4, 5, 12, 59 min, 1 hr, 2 hr 30 min', feed: 'live', build: () => [
+        BLK(C.a, false, N, 40, 20000, 'EST. CLEAR: 3 MIN'), BLK(C.b, false, S, 220, ms(4) + 5000, 'EST. CLEAR: 10 MIN'),
+        BLK(C.c, false, N, 40, ms(5) + 5000, 'EST. CLEAR: 3 MIN'), BLK(C.d, false, S, 220, ms(12), 'CLEAR TIME UPDATING'),
+        BLK(C.e, false, N, 40, ms(59), 'EST. CLEAR: 1 HR 44 MIN'), BLK(C.f, false, null, null, ms(60) + 20000, undefined),
+        BLK(C.g, false, S, 220, ms(150), 'EST. CLEAR: 20 MIN')] },
+    { name: '6  Movement unknown ("crossing blocked"), unknown direction, both directions', feed: 'live', build: () => [
+        BLKU(C.a, N, 40, ms(1), 'EST. CLEAR: 4 MIN'), BLKU(C.b, S, 220, ms(9), 'EST. CLEAR: 2 MIN'), BLKU(C.c, null, null, ms(3), undefined),
+        BLK(C.d, true, null, null, ms(2), 'EST. CLEAR: 3 MIN'), BLK(C.e, false, null, null, ms(30), 'CLEAR TIME UPDATING'),
+        EXP(C.f, null, null, ms(6)), CLR(C.g)] },
+    { name: '7  Sensor and data problems (grey, dashed)', feed: 'live', build: () => [
+        GRY(C.a, 'SENSOR_OFFLINE', 'SENSOR OFFLINE'), GRY(C.b, 'SENSOR_STATUS_UNKNOWN', 'SENSOR STATUS UNKNOWN'), GRY(C.c, 'DATA_STALE', 'DATA STALE'),
+        GRY(C.d, 'STATUS_UNKNOWN', 'STATUS UNKNOWN'), CLR(C.e), BLK(C.f, false, null, null, ms(8), 'EST. CLEAR: 4 MIN'), EXP(C.g, N, 40, ms(5))] },
+    { name: '8  Feed lost: red banner, tiles greyed', feed: 'down', build: () => [
+        CLR(C.a), BLK(C.b, false, S, 220, ms(12), 'EST. CLEAR: 3 MIN'), EXP(C.c, N, 40, ms(3.5)),
+        BLK(C.d, true, N, 40, ms(2), 'EST. CLEAR: 2 MIN'), CLR(C.e), CLR(C.f), CLR(C.g)] },
+    { name: '9  Reconnecting: amber dot and banner', feed: 'reconnecting', build: () => [
+        CLR(C.a), BLK(C.b, false, S, 220, ms(12), 'EST. CLEAR: 3 MIN'), EXP(C.c, N, 40, ms(3.5)),
+        BLK(C.d, true, N, 40, ms(2), 'EST. CLEAR: 2 MIN'), CLR(C.e), CLR(C.f), CLR(C.g)] }
+  ];
 
-  function demoApply(sceneIndex) {
-    const scene = DEMO_SCENES[sceneIndex];
-    const now = Date.now();
+  let sceneIdx = 0, autoCycle = true, sceneTimer = null;
+  const hint = document.createElement('div');
+  hint.style.cssText = 'position:fixed;left:12px;bottom:8px;z-index:50;padding:4px 10px;border-radius:4px;background:rgba(0,0,0,.72);color:#C3CCD6;font:13px "JetBrains Mono",monospace;pointer-events:none';
+  document.body.appendChild(hint);
+
+  function showScene(i) {
+    sceneIdx = (i + SCENES.length) % SCENES.length;
+    const scene = SCENES[sceneIdx];
+    firstSeenBlocked.clear();
     crossings.clear();
-    for (const [code, label, color, status, extra] of scene.rows) {
-      const entry = LAYOUT.find(e => e.code === code);
-      const d = {
-        code, street: entry ? entry.name : code,
-        displayStatus: status, displayLabel: label, displayColor: color,
-        displayRotation: null, timeUpdatedUtc: new Date(now).toISOString(), isDemo: true, ...extra
-      };
-      if (extra.predictedInMinutes) d.predictedStartUtc = new Date(now + extra.predictedInMinutes * 60000).toISOString();
-      crossings.set(code, d);
-    }
-    document.getElementById('demo-strip').textContent =
-      `SAMPLE PROJECT - SIMULATED DATA, NOT REAL CROSSING STATUS - SCENE ${sceneIndex + 1} OF ${DEMO_SCENES.length}`;
+    for (const c of scene.build()) crossings.set(c.code, c);
+    connState = scene.feed;
+    lastHeartbeatAt = scene.feed === 'live' ? Date.now() : Date.now() - 60000;
     render();
+    updateVerification();
+    hint.textContent = 'SAMPLE  ' + scene.name + '   [keys 1-9, space = ' + (autoCycle ? 'pause' : 'resume') + ']';
+    clearTimeout(sceneTimer);
+    if (autoCycle) sceneTimer = setTimeout(() => showScene(sceneIdx + 1), SCENE_SECONDS * 1000);
   }
+  window.addEventListener('keydown', e => {
+    if (e.key >= '1' && e.key <= String(SCENES.length)) { autoCycle = false; showScene(Number(e.key) - 1); }
+    else if (e.key === ' ') { e.preventDefault(); autoCycle = !autoCycle; showScene(sceneIdx); }
+  });
 
-  function startDemo() {
-    document.body.classList.add('demo');
-    const seconds = Math.max(3, Number(DEMO_PARAMS.get('seconds')) || 15);
-    const held = Number(DEMO_PARAMS.get('scene'));
-    let index = held >= 1 && held <= DEMO_SCENES.length ? held - 1 : 0;
-    let paused = held >= 1;
-    connState = 'live';
-    const beat = () => { lastHeartbeatAt = Date.now(); updateVerification(); connLabelEl.textContent = 'DEMO'; };
-    beat(); setInterval(beat, 1000);
-    demoApply(index);
-    const go = delta => { index = (index + delta + DEMO_SCENES.length) % DEMO_SCENES.length; demoApply(index); };
-    setInterval(() => { if (!paused) go(1); }, seconds * 1000);
-    window.addEventListener('keydown', e => {
-      if (e.key === 'ArrowRight') go(1);
-      else if (e.key === 'ArrowLeft') go(-1);
-      else if (e.key === ' ') { paused = !paused; e.preventDefault(); }
-    });
-  }
-
-  startDemo();
-  setInterval(updateVerification, 2000);
-  setInterval(refreshEtas, 10000);
-  setInterval(() => { scheduleFit.lastKey = null; scheduleFit(); }, 5 * 60 * 1000);   // cheap safety re-measure
+  setInterval(() => { if (connState === 'live') { lastHeartbeatAt = Date.now(); } updateVerification(); }, 2000);
+  setInterval(refreshLive, 5000);
+  setInterval(() => { scheduleFit.lastKey = null; scheduleFit(); }, 5 * 60 * 1000);
+  showScene(0);
 </script>
 
 </body>
